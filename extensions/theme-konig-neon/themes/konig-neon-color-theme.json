@@ -1,0 +1,104 @@
+{
+  "name": "Konig Neon",
+  "type": "dark",
+  "colors": {
+    "focusBorder": "#00FFF0",
+    "foreground": "#FFFFFF",
+    "descriptionForeground": "#A9B4C2",
+    "errorForeground": "#FF6B8B",
+    "icon.foreground": "#00FFF0",
+    "textLink.foreground": "#00FFF0",
+    "textLink.activeForeground": "#0066FF",
+    "editor.background": "#020202",
+    "editor.foreground": "#FFFFFF",
+    "editorLineNumber.foreground": "#4F5A69",
+    "editorLineNumber.activeForeground": "#00FFF0",
+    "editorCursor.foreground": "#00FFF0",
+    "editor.selectionBackground": "#0066FF55",
+    "editor.inactiveSelectionBackground": "#0066FF33",
+    "editorIndentGuide.background1": "#1A1A1A",
+    "editorIndentGuide.activeBackground1": "#00FFF055",
+    "editorWidget.background": "#0A0A0A",
+    "editorWidget.border": "#0066FF",
+    "activityBar.background": "#050505",
+    "activityBar.foreground": "#00FFF0",
+    "activityBarBadge.background": "#0066FF",
+    "activityBarBadge.foreground": "#FFFFFF",
+    "sideBar.background": "#080808",
+    "sideBar.foreground": "#D9E1EA",
+    "sideBarTitle.foreground": "#00FFF0",
+    "titleBar.activeBackground": "#020202",
+    "titleBar.activeForeground": "#FFFFFF",
+    "statusBar.background": "#0066FF",
+    "statusBar.foreground": "#FFFFFF",
+    "statusBar.debuggingBackground": "#BF5AF2",
+    "statusBar.noFolderBackground": "#0066FF",
+    "button.background": "#0066FF",
+    "button.foreground": "#FFFFFF",
+    "button.hoverBackground": "#00A7FF",
+    "terminal.background": "#020202",
+    "terminal.foreground": "#FFFFFF",
+    "terminalCursor.foreground": "#00FFF0",
+    "terminal.ansiBlue": "#0066FF",
+    "terminal.ansiCyan": "#00FFF0",
+    "terminal.ansiMagenta": "#BF5AF2",
+    "terminal.ansiGreen": "#00FFF0"
+  },
+  "tokenColors": [
+    {
+      "scope": [
+        "comment",
+        "punctuation.definition.comment"
+      ],
+      "settings": {
+        "foreground": "#6B7687"
+      }
+    },
+    {
+      "scope": [
+        "keyword",
+        "storage.type"
+      ],
+      "settings": {
+        "foreground": "#0066FF"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.function",
+        "support.function",
+        "variable.function"
+      ],
+      "settings": {
+        "foreground": "#00FFF0"
+      }
+    },
+    {
+      "scope": [
+        "string"
+      ],
+      "settings": {
+        "foreground": "#9CE6FF"
+      }
+    },
+    {
+      "scope": [
+        "constant.numeric",
+        "constant.language"
+      ],
+      "settings": {
+        "foreground": "#BF5AF2"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.type",
+        "support.type"
+      ],
+      "settings": {
+        "foreground": "#4BA2FF"
+      }
+    }
+  ]
+}
+

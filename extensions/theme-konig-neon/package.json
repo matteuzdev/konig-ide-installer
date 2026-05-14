@@ -1,0 +1,25 @@
+{
+  "name": "theme-konig-neon",
+  "displayName": "Konig Neon Theme",
+  "description": "Tema oficial Konig IDE (azul/cyan neon sobre base escura).",
+  "version": "0.1.0",
+  "publisher": "konig",
+  "license": "MIT",
+  "engines": {
+    "vscode": "*"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "id": "Konig Neon",
+        "label": "Konig Neon",
+        "uiTheme": "vs-dark",
+        "path": "./themes/konig-neon-color-theme.json"
+      }
+    ]
+  }
+}
+
