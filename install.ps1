@@ -1,5 +1,5 @@
 param(
-    [string]$ManifestUrl = "https://raw.githubusercontent.com/matteuzdev/konig-ide-installer/main/manifest-beta.json",
+    [string]$ManifestUrl = "https://raw.githubusercontent.com/matteuzdev/konig-ide-installer/master/manifest-beta.json",
     [string]$ManifestPath = "",
     [string]$ThemeSourcePath = "",
     [switch]$NoInstall,

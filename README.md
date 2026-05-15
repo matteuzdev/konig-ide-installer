@@ -5,7 +5,7 @@ Instalador bootstrap da Konig IDE para Windows.
 Comando:
 
 ```powershell
-irm https://raw.githubusercontent.com/matteuzdev/konig-ide-installer/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/matteuzdev/konig-ide-installer/master/install.ps1 | iex
 ```
 
 Download direto do setup:
