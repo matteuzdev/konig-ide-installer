@@ -1,8 +1,11 @@
 param(
     [string]$ManifestUrl = "https://raw.githubusercontent.com/matteuzdev/konig-ide-installer/main/manifest-beta.json",
     [string]$ManifestPath = "",
+    [string]$ThemeSourcePath = "",
     [switch]$NoInstall,
-    [switch]$Force
+    [switch]$Force,
+    [switch]$SkipKonigCustomization,
+    [switch]$SkipAiBootstrap
 )
 
 Set-StrictMode -Version Latest
@@ -53,12 +56,7 @@ function Install-Zip {
 }
 
 function New-KonigShim {
-    $candidates = @(
-        (Join-Path $env:LOCALAPPDATA "Programs\\KonigIDE\\KonigIDE.exe"),
-        (Join-Path $env:LOCALAPPDATA "Programs\\VSCodium\\VSCodium.exe")
-    )
-
-    $appExe = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    $appExe = Get-KonigExecutable
     if (-not $appExe) {
         Write-Step "Nao foi possivel criar atalho 'konigide': executavel nao encontrado."
         return
@@ -71,6 +69,186 @@ function New-KonigShim {
     Set-Content -LiteralPath $shimPath -Value $shimContent -Encoding ASCII
 
     Write-Step "Atalho criado: $shimPath"
+}
+
+function Get-KonigExecutable {
+    $candidates = @(
+        (Join-Path $env:LOCALAPPDATA "Programs\\Konig IDE\\Konig IDE.exe"),
+        (Join-Path $env:LOCALAPPDATA "Programs\\KonigIDE\\KonigIDE.exe"),
+        (Join-Path $env:LOCALAPPDATA "Programs\\KonigIDE\\Konig IDE.exe")
+    )
+
+    return ($candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1)
+}
+
+function Resolve-KonigThemeSource {
+    param([string]$RequestedPath)
+    if (-not [string]::IsNullOrWhiteSpace($RequestedPath)) {
+        return $RequestedPath
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
+        $repoRoot = Split-Path -Path $PSScriptRoot -Parent
+        $candidate = Join-Path $repoRoot "extensions\\theme-konig-neon"
+        if (Test-Path -LiteralPath $candidate) {
+            return $candidate
+        }
+    }
+
+    return ""
+}
+
+function Get-KonigExtensionsDir {
+    $candidates = @(
+        (Join-Path $env:USERPROFILE ".vscode-oss\\extensions"),
+        (Join-Path $env:USERPROFILE ".vscode\\extensions")
+    )
+
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate) {
+            return $candidate
+        }
+    }
+
+    return $candidates[0]
+}
+
+function Install-KonigTheme {
+    param([string]$ThemeDir)
+
+    if ([string]::IsNullOrWhiteSpace($ThemeDir) -or -not (Test-Path -LiteralPath $ThemeDir)) {
+        Write-Step "Tema Konig Neon nao encontrado localmente. Seguindo sem theme sideload."
+        return
+    }
+
+    $extensionsDir = Get-KonigExtensionsDir
+    New-Item -ItemType Directory -Path $extensionsDir -Force | Out-Null
+    $targetDir = Join-Path $extensionsDir "konig.theme-konig-neon-0.1.0"
+
+    if (Test-Path -LiteralPath $targetDir) {
+        Remove-Item -LiteralPath $targetDir -Recurse -Force
+    }
+
+    New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+    Copy-Item -Path (Join-Path $ThemeDir "*") -Destination $targetDir -Recurse -Force
+
+    Write-Step "Tema Konig Neon instalado em: $targetDir"
+}
+
+function Get-KonigSettingsPath {
+    $candidates = @(
+        (Join-Path $env:APPDATA "Konig IDE\\User\\settings.json"),
+        (Join-Path $env:APPDATA "KonigIDE\\User\\settings.json")
+    )
+
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate) {
+            return $candidate
+        }
+    }
+
+    return $candidates[0]
+}
+
+function Set-JsonProperty {
+    param(
+        [Parameter(Mandatory = $true)][object]$Object,
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)]$Value
+    )
+
+    $property = $Object.PSObject.Properties[$Name]
+    if ($null -eq $property) {
+        $Object | Add-Member -NotePropertyName $Name -NotePropertyValue $Value
+    } else {
+        $property.Value = $Value
+    }
+}
+
+function Apply-KonigSettings {
+    $settingsPath = Get-KonigSettingsPath
+    $settingsDir = Split-Path -Path $settingsPath -Parent
+    New-Item -ItemType Directory -Path $settingsDir -Force | Out-Null
+
+    $settings = [pscustomobject]@{}
+    if (Test-Path -LiteralPath $settingsPath) {
+        $raw = Get-Content -LiteralPath $settingsPath -Raw
+        if (-not [string]::IsNullOrWhiteSpace($raw)) {
+            try {
+                $settings = $raw | ConvertFrom-Json
+            } catch {
+                $backupPath = "$settingsPath.bak.$((Get-Date).ToString('yyyyMMddHHmmss'))"
+                Copy-Item -LiteralPath $settingsPath -Destination $backupPath -Force
+                Write-Step "settings.json invalido, backup criado: $backupPath"
+                $settings = [pscustomobject]@{}
+            }
+        }
+    }
+
+    Set-JsonProperty -Object $settings -Name "workbench.colorTheme" -Value "Konig Neon"
+    Set-JsonProperty -Object $settings -Name "window.title" -Value "Konig IDE - `${activeEditorShort}`${separator}`${rootName}`${separator}`${appName}"
+    Set-JsonProperty -Object $settings -Name "window.commandCenter" -Value $true
+    Set-JsonProperty -Object $settings -Name "workbench.startupEditor" -Value "welcomePage"
+    Set-JsonProperty -Object $settings -Name "workbench.tips.enabled" -Value $false
+
+    $settings | ConvertTo-Json -Depth 32 | Set-Content -LiteralPath $settingsPath -Encoding UTF8
+    Write-Step "Configuracoes iniciais aplicadas em: $settingsPath"
+}
+
+function Install-AiBootstrap {
+    if ($SkipAiBootstrap) {
+        Write-Step "SkipAiBootstrap ativado. Pulando bootstrap de IA."
+        return
+    }
+
+    $appExe = Get-KonigExecutable
+    if (-not $appExe) {
+        Write-Step "Executavel nao encontrado para bootstrap de IA."
+        return
+    }
+
+    $extensionId = "Continue.continue"
+    Write-Step "Instalando extensao de IA: $extensionId"
+    try {
+        $p = Start-Process -FilePath $appExe -ArgumentList @("--install-extension", $extensionId, "--force") -Wait -PassThru
+        $installedExtensions = & $appExe --list-extensions
+        $isInstalled = ($installedExtensions | Where-Object { $_ -eq $extensionId } | Select-Object -First 1)
+
+        if ($p.ExitCode -eq 0 -and $isInstalled) {
+            Write-Step "Extensao de IA instalada."
+        } else {
+            Write-Step "Nao foi possivel confirmar instalacao da extensao de IA. Instale manualmente no painel Extensions."
+        }
+    } catch {
+        Write-Step "Falha ao instalar extensao de IA automaticamente. Instale manualmente no painel Extensions."
+    }
+
+    $continueDir = Join-Path $env:USERPROFILE ".continue"
+    $continueConfigPath = Join-Path $continueDir "config.yaml"
+    if (-not (Test-Path -LiteralPath $continueConfigPath)) {
+        New-Item -ItemType Directory -Path $continueDir -Force | Out-Null
+        $config = @"
+name: Konig IDE Default
+version: 1.0.0
+models: []
+context:
+  - provider: code
+"@
+        Set-Content -LiteralPath $continueConfigPath -Value $config -Encoding UTF8
+        Write-Step "Template de configuracao IA criado em: $continueConfigPath"
+    }
+}
+
+function Apply-KonigCustomization {
+    if ($SkipKonigCustomization) {
+        Write-Step "SkipKonigCustomization ativado. Pulando customizacao Konig."
+        return
+    }
+
+    $themeDir = Resolve-KonigThemeSource -RequestedPath $ThemeSourcePath
+    Install-KonigTheme -ThemeDir $themeDir
+    Apply-KonigSettings
+    Install-AiBootstrap
 }
 
 if (-not [string]::IsNullOrWhiteSpace($ManifestPath)) {
@@ -122,7 +300,7 @@ if ($artifactType -eq "exe") {
     $silentArgs = if ($Force) { "/VERYSILENT /NORESTART /SP-" } else { "/SILENT /NORESTART /SP-" }
     Install-Executable -InstallerPath $artifactPath -InstallerArgs $silentArgs
 } elseif ($artifactType -eq "zip") {
-    $target = Join-Path $env:LOCALAPPDATA "Programs\\KonigIDE"
+    $target = Join-Path $env:LOCALAPPDATA "Programs\\Konig IDE"
     Write-Step "Extraindo pacote zip em: $target"
     Install-Zip -ZipPath $artifactPath -TargetDir $target
 } else {
@@ -130,6 +308,7 @@ if ($artifactType -eq "exe") {
 }
 
 New-KonigShim
+Apply-KonigCustomization
 
 Write-Step "Instalacao concluida."
 Write-Step "Se necessario, reinicie o terminal para atualizar atalhos no PATH."

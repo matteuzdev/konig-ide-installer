@@ -1,10 +1,10 @@
 {
   "channel": "beta",
-  "version": "0.1.0-beta.bootstrap.1",
+  "version": "0.1.0-beta.konig.1",
   "artifact": {
     "type": "exe",
-    "url": "https://github.com/VSCodium/vscodium/releases/download/1.116.02821/VSCodiumUserSetup-x64-1.116.02821.exe",
-    "sha256Url": "https://github.com/VSCodium/vscodium/releases/download/1.116.02821/VSCodiumUserSetup-x64-1.116.02821.exe.sha256"
+    "url": "https://github.com/matteuzdev/konig-ide-installer/releases/download/v0.1.0-beta.konig.1/KonigIDESetup.exe",
+    "sha256Url": "https://github.com/matteuzdev/konig-ide-installer/releases/download/v0.1.0-beta.konig.1/KonigIDESetup.exe.sha256"
   },
-  "releaseNotesUrl": "https://github.com/VSCodium/vscodium/releases/tag/1.116.02821"
+  "releaseNotesUrl": "https://github.com/matteuzdev/konig-ide-installer/releases/tag/v0.1.0-beta.konig.1"
 }
